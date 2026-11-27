@@ -4,13 +4,6 @@ on:
   schedule:
     - cron: '20 9 * * *'
   workflow_dispatch:
-  release:
-    types: [published]
-    inputs:
-      is_release_event:
-        description: Should this be a release or a preview package
-        required: true
-        default: 'false'
 
 jobs:
   activity-short-circuit:
@@ -31,7 +24,7 @@ jobs:
           git fetch origin nightly:nightly
           head_sha=$(git rev-parse --verify HEAD)
           nightly_sha=$(git rev-parse --verify nightly)
-          if [[ "$head_sha" == "$nightly_sha" && ${{ github.event_name }} != "release" ]]; then
+          if [[ "$head_sha" == "$nightly_sha" ]]; then
               same_sha=true;
           else
               same_sha=false;
@@ -55,10 +48,12 @@ jobs:
     - uses: actions/checkout@v4
       with:
         fetch-depth: 0
-    - name: Setup .NET 10
+    - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 10.0.*
+        dotnet-version: |
+          10.0.*
+          11.0.*
     - name: Install dependencies
       run: |
         dotnet clean -c Release && dotnet nuget locals all --clear
@@ -72,6 +67,9 @@ jobs:
     needs: [build-test, activity-short-circuit]
     if: needs.activity-short-circuit.outputs.same_sha == 'false'
     runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
     - name: Get timestamp
       uses: 1466587594/get-current-time@v1
@@ -81,34 +79,28 @@ jobs:
     - uses: actions/checkout@v4
       with:
         fetch-depth: 0
-    - name: Setup .NET 10
+    - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 10.0.*
+        dotnet-version: |
+          10.0.*
+          11.0.*
     - name: Install dependencies
       run: |
         dotnet clean -c Release && dotnet nuget locals all --clear
         dotnet restore
     - name: Build
       run: dotnet build -c Release --no-restore /p:GeneratePackageOnBuild=false
-    - name: Pack Preview
-      if: ${{ success() && (github.event.release.prerelease || github.event_name != 'release') }}
+    - name: Pack
       run: |
         dotnet pack -c Release --no-build --no-restore -o out --include-symbols -p:SymbolPackageFormat=snupkg
-    - name: Pack Release
-      if: ${{ success() && !github.event.release.prerelease && github.event_name == 'release' }}
-      run: | 
-        dotnet pack -c Release --no-build --no-restore -o out --include-symbols -p:SymbolPackageFormat=snupkg
-    - name: Publish to Github
-      uses: svenstaro/upload-release-action@v2
-      if: ${{ success() && !github.event.release.prerelease && github.event_name == 'release' }}
+    - name: NuGet login
+      uses: NuGet/login@v1
+      id: login
       with:
-        file: "**/*.nupkg"
-        repo_token: ${{ secrets.GITHUB_TOKEN }}
-        tag: ${{ github.event.release.tag_name }}
-        file_glob: "true"
+        user: ${{ secrets.NUGET_USER }}
     - name: Publish to Nuget.org
-      run: dotnet nuget push **/*.nupkg --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json
+      run: dotnet nuget push **/*.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
   
   update-nightly:
     needs: [build-test-push, activity-short-circuit]
