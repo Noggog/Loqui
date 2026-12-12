@@ -851,7 +851,7 @@ public class LoquiType : PrimitiveType, IEquatable<LoquiType>
         if (getter)
         {
             Comments?.Apply(sb, getter ? LoquiInterfaceType.IGetter : LoquiInterfaceType.ISetter);
-            sb.AppendLine($"{TypeNameInternal(getter: true, internalInterface: true)}{NullChar} {Name} {{ get; }}");
+            sb.AppendLine($"{GetterInterfaceNew}{TypeNameInternal(getter: true, internalInterface: true)}{NullChar} {Name} {{ get; }}");
         }
         else
         {

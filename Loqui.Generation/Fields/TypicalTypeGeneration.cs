@@ -177,7 +177,7 @@ public abstract class TypicalTypeGeneration : TypeGeneration
         {
             if (!ApplicableInterfaceField(getter, internalInterface)) return;
             Comments?.Apply(sb, getter ? LoquiInterfaceType.IGetter : LoquiInterfaceType.ISetter);
-            sb.AppendLine($"{TypeName(getter: true)}{(Nullable && CanBeNullable(getter) ? "?" : null)} {Name} {{ get; }}");
+            sb.AppendLine($"{GetterInterfaceNew}{TypeName(getter: true)}{(Nullable && CanBeNullable(getter) ? "?" : null)} {Name} {{ get; }}");
             if (Nullable && !CanBeNullable(getter))
             {
                 sb.AppendLine($"bool {Name}_IsSet {{ get; }}");

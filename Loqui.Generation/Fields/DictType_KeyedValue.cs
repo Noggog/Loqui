@@ -191,7 +191,7 @@ public class DictType_KeyedValue : TypeGeneration, IDictType
     {
         if (!ApplicableInterfaceField(getter: getter, internalInterface: internalInterface)) return;
         Comments?.Apply(sb, getter ? LoquiInterfaceType.IGetter : LoquiInterfaceType.ISetter);
-        sb.AppendLine($"{(getter ? null : "new ")}{DictInterface(getter: getter)} {Name} {{ get; }}");
+        sb.AppendLine($"{(getter ? GetterInterfaceNew : "new ")}{DictInterface(getter: getter)} {Name} {{ get; }}");
     }
 
     public override void GenerateForCopy(

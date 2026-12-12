@@ -657,6 +657,17 @@ namespace Loqui.Generation
             }
         }
 
+        private HashSet<string> _getterInterfaceInheritedMembers;
+
+        /// <summary>
+        /// Whether a getter interface member with the given name hides one inherited from
+        /// the interfaces the getter interface implements, and so should be declared with "new"
+        /// </summary>
+        public bool GetterInterfaceHidesInheritedMember(string name)
+        {
+            return _getterInterfaceInheritedMembers?.Contains(name) ?? false;
+        }
+
         protected virtual async Task GenerateGetterInterface(StructuredStringBuilder sb)
         {
             var interfaceLine = Interface(
@@ -666,6 +677,26 @@ namespace Loqui.Generation
 
             var interfaceType = LoquiInterfaceType.IGetter;
 
+            var declaredInterfaces = Interfaces.Get(interfaceType).ToList();
+            var applicableInterfaces = await GetApplicableInterfaces(interfaceType).ToListAsync();
+            if (gen.InterfaceMemberLookup != null)
+            {
+                // Interfaces implemented by this getter, plus everything the base getters bring along.
+                // Base getter interfaces are looked up by name too, so that interfaces added to them by hand
+                // in partial declarations are seen.
+                var inherited = new List<string>(declaredInterfaces);
+                inherited.AddRange(applicableInterfaces);
+                foreach (var baseClass in BaseClassTrail())
+                {
+                    inherited.Add(baseClass.InterfaceNoGenerics(getter: true));
+                    inherited.AddRange(baseClass.Interfaces.Get(interfaceType));
+                    inherited.AddRange(await baseClass.GetApplicableInterfaces(interfaceType).ToListAsync());
+                }
+                _getterInterfaceInheritedMembers = inherited
+                    .SelectMany(gen.InterfaceMemberLookup)
+                    .ToHashSet();
+            }
+
             // Getter
             Comments?.Apply(sb, interfaceType);
             using (var args = sb.Class(interfaceLine))
@@ -673,9 +704,9 @@ namespace Loqui.Generation
                 args.Type = ObjectType.Interface;
                 args.Partial = true;
                 args.BaseClass = (HasLoquiBaseObject ? BaseClass.Interface(BaseGenericTypes, getter: true, internalInterface: false) : nameof(ILoquiObject));
-                args.Interfaces.Add(Interfaces.Get(interfaceType));
+                args.Interfaces.Add(declaredInterfaces);
                 args.Interfaces.Add($"{nameof(ILoquiObject)}<{Interface(getter: true, internalInterface: true)}>");
-                args.Interfaces.Add(await GetApplicableInterfaces(interfaceType).ToListAsync());
+                args.Interfaces.Add(applicableInterfaces);
                 args.Wheres.AddRange(GenerateWhereClauses(interfaceType, Generics));
                 args.Attributes.AddRange(Attributes.Get(LoquiInterfaceType.IGetter));
             }

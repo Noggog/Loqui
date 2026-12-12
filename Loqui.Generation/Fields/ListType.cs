@@ -75,7 +75,7 @@ public class ListType : ContainerType
         if (getter)
         {
             Comments?.Apply(sb, getter ? LoquiInterfaceType.IGetter : LoquiInterfaceType.ISetter);
-            sb.AppendLine($"{ListTypeName(getter: true, internalInterface: true)}{NullChar} {Name} {{ get; }}");
+            sb.AppendLine($"{GetterInterfaceNew}{ListTypeName(getter: true, internalInterface: true)}{NullChar} {Name} {{ get; }}");
         }
         else if (!ReadOnly)
         {

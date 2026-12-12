@@ -31,6 +31,13 @@ public class LoquiGenerator
     public ProtocolKey ProtocolDefault;
     public MaskModule MaskModule = new MaskModule();
 
+    /// <summary>
+    /// Optional lookup from an interface name, as written in a getter interface's base list,
+    /// to the member names that interface exposes (including through its own base interfaces).
+    /// When set, getter interface fields sharing one of those names are declared with "new".
+    /// </summary>
+    public Func<string, IEnumerable<string>> InterfaceMemberLookup;
+
     public LoquiGenerator(DirectoryInfo commonGenerationFolder = null, bool typical = true)
     {
         if (typical)

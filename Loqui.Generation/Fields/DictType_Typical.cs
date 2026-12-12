@@ -152,7 +152,7 @@ public class DictType_Typical : TypeGeneration, IDictType
         if (getter)
         {
             Comments?.Apply(sb, getter ? LoquiInterfaceType.IGetter : LoquiInterfaceType.ISetter);
-            sb.AppendLine($"IReadOnlyDictionary<{TypeTuple(getter: true)}> {Name} {{ get; }}");
+            sb.AppendLine($"{GetterInterfaceNew}IReadOnlyDictionary<{TypeTuple(getter: true)}> {Name} {{ get; }}");
         }
         else
         {

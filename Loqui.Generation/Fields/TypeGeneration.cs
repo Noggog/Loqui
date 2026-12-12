@@ -134,6 +134,11 @@ public abstract class TypeGeneration
 
     public abstract void GenerateForInterface(StructuredStringBuilder sb, bool getter, bool internalInterface);
 
+    /// <summary>
+    /// "new " if this field's getter interface member hides one inherited from an implemented interface
+    /// </summary>
+    protected string GetterInterfaceNew => ObjectGen.GetterInterfaceHidesInheritedMember(Name) ? "new " : null;
+
     public abstract bool CopyNeedsTryCatch { get; }
 
     public abstract string SkipCheck(Accessor copyMaskAccessor, bool deepCopy);
