@@ -527,6 +527,12 @@ public abstract class TranslationModule<G> : GenerationModule, ITranslationModul
 
     protected virtual bool GenerateMainCreate(ObjectGeneration obj) => true;
 
+    /// <summary>
+    /// Whether the class has a main create function, either generated or written by hand.
+    /// Used to know whether a subclass's create function hides it.
+    /// </summary>
+    protected virtual bool HasCreate(ObjectGeneration obj) => !obj.Abstract || GenerateAbstractCreates;
+
     protected virtual bool GenerateMainWrite(ObjectGeneration obj) => true;
 
     private async Task GenerateCreate(ObjectGeneration obj, StructuredStringBuilder sb)
@@ -593,7 +599,7 @@ public abstract class TranslationModule<G> : GenerationModule, ITranslationModul
             if (GenerateMainCreate(obj))
             {
                 using (var args = new Function(sb,
-                           $"public{obj.NewOverride()}static {await ObjectReturn(obj, maskReturn: false)} {CreateFromPrefix}{TranslationTerm}"))
+                           $"public{obj.NewOverride(HasCreate)}static {await ObjectReturn(obj, maskReturn: false)} {CreateFromPrefix}{TranslationTerm}"))
                 {
                     foreach (var (API, Public) in MainAPI.ReaderAPI.IterateAPI(obj,
                                  TranslationDirection.Reader, 
